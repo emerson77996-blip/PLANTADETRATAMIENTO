@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planta de Tratamiento · Abastecimiento de 5 Lugares</title>
+<meta name="claude:search" content="Simulador 3D de una planta de tratamiento de agua a gran escala con captación, columnas de capas filtrantes, tanques de coagulación con sulfato férrico, doble filtración con papel filtro, reservorio y distribución a casa, escuela, universidad, industria y municipio. Incluye líneas paralelas, gráficos de turbidez y de abastecimiento. Estilo panel oscuro.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#040b14;--tx:#e6f1ff;--mut:#8ba3c0;--cy:#22d3ee;--em:#10b981;--am:#fb923c;--bd:rgba(34,211,238,.25)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 15% 0,#0d2a47,var(--bg) 55%);color:var(--tx);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+.w{max-width:1360px;margin:auto;padding:14px}
+h1{margin:0;font-size:clamp(18px,3vw,28px);background:linear-gradient(90deg,#22d3ee,#10b981);-webkit-background-clip:text;background-clip:text;color:transparent}h1 small{display:block;color:var(--mut);font-size:13px;font-weight:400;-webkit-text-fill-color:var(--mut)}
+.g{background:linear-gradient(160deg,rgba(14,32,56,.8),rgba(7,16,30,.8));border:1px solid var(--bd);border-radius:16px;backdrop-filter:blur(10px);padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+label.t{display:block;font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:6px}
+input[type=number]{width:100%;background:#050d18;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--cy)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;cursor:pointer;color:var(--tx);background:rgba(34,211,238,.08);border:1px solid var(--bd);border-radius:999px;padding:6px 12px;transition:.2s}
+button:hover{background:rgba(34,211,238,.22)}
+button.on{background:linear-gradient(90deg,#0891b2,#10b981);border-color:transparent;color:#00131c;font-weight:700}
+#cv{position:relative;height:clamp(440px,68vh,680px);border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:var(--bg);touch-action:none;cursor:grab;box-shadow:0 0 40px rgba(34,211,238,.12)}
+#cv canvas{display:block;width:100%;height:100%}
+.ov{position:absolute;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:5}
+#top{top:10px}#bot{bottom:10px;flex-direction:column;align-items:stretch}
+#ph{background:rgba(4,11,20,.82);border:1px solid var(--bd);padding:6px 12px;border-radius:12px;font-weight:700;color:var(--em)}
+#pb{height:7px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}#pf{height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--em))}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lb{position:absolute;width:150px;transform:translate(-50%,-100%);background:rgba(4,11,20,.82);border:1px solid var(--cy);border-radius:10px;padding:5px 8px;font-size:11px;line-height:1.3;pointer-events:auto;cursor:pointer}
+.lb b{color:var(--cy);display:block;font-size:12px}.lb i{color:var(--em);font-style:normal;font-weight:700}
+#info{position:absolute;left:10px;top:52px;max-width:290px;z-index:4;background:rgba(4,11,20,.85);border:1px solid var(--em);border-radius:12px;padding:10px 12px;font-size:12.5px}
+#info b{color:var(--em)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:12px}
+h2{margin:0 0 8px;font-size:16px;color:var(--cy)}
+canvas.ch{width:100%;height:290px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}th,td{padding:6px 8px;border-bottom:1px solid rgba(34,211,238,.15);text-align:left}th{color:var(--cy)}
+tr.tot td{font-weight:700;color:var(--em)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.kp div{background:#050d18;border:1px solid var(--bd);border-radius:12px;padding:8px 10px}.kp span{display:block;color:var(--mut);font-size:11px}.kp strong{font-size:19px;color:var(--em)}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🏭 Planta de Tratamiento Integrada <small>Una sola planta que abastece a Casa · Escuela · Universidad · Industria · Municipio</small></h1>
+
+<div class="ctl g">
+ <div><label class="t">Líneas de tratamiento activas: <b id="nl">4</b> de 6</label><input type="range" id="n" min="1" max="6" value="4"></div>
+ <div><label class="t">Velocidad (1 s real = … min)</label><div class="row" id="gv"><button data-v="1">1</button><button data-v="3" class="on">3</button><button data-v="10">10</button><button data-v="30">30</button></div></div>
+ <div><label class="t">Panel</label><div class="row"><button id="bl" class="on">Etiquetas 3D</button></div></div>
+</div>
+
+<div id="cv">
+ <div class="ov" id="top"><button id="run">▶ Operar Planta</button><button id="rs">↺ Reiniciar</button><button id="rv">Centrar Vista 3D</button>
+ <button class="sb" data-s="0">Captación</button><button class="sb" data-s="1">1 Capas</button><button class="sb" data-s="2">2 Coagulación</button><button class="sb" data-s="5">Manejo de lodos</button><button class="sb" data-s="3">3 Papel filtro</button><button class="sb" data-s="4">Reservorio y distribución</button></div>
+ <div id="info"></div>
+ <div class="ov" id="bot"><span id="ph">Planta lista para operar</span><div id="pb"><div id="pf"></div></div></div>
+ <div id="labels"></div>
+</div>
+
+<div class="kp" id="kp"></div>
+
+<div class="grid">
+ <div class="g"><h2>📉 Turbidez estimada por etapa (NTU)</h2><canvas class="ch" id="c1"></canvas></div>
+ <div class="g"><h2>🚰 Demanda por lugar y cobertura de la planta</h2><canvas class="ch" id="c2"></canvas></div>
+</div>
+<div class="g" style="margin-top:12px"><h2>👥 Demanda de los cinco lugares (editable)</h2><div style="overflow-x:auto"><table id="t1"></table></div></div>
+<div class="grid">
+ <div class="g"><h2>📐 Dimensionamiento de la planta</h2><div style="overflow-x:auto"><table id="t2"></table></div></div>
+ <div class="g"><h2>🧱 Capas de cada columna filtrante</h2><div style="overflow-x:auto"><table id="t3"></table></div></div>
+</div>
+<div id="costs">
+<div class="g" style="margin-top:12px"><div class="ctl" style="margin:0"><div><label class="t">Tipo de cambio (Bs por $ 1)</label><input type="number" id="fx" value="12.5" min="0.01" step="0.01"></div><div><label class="t">Moneda mostrada</label><div class="row" id="gcur"><button data-v="Bs" class="on">Bolivianos (Bs)</button><button data-v="USD">Dólares ($)</button></div></div></div></div>
+<div class="kp" id="ck"></div>
+<div class="grid">
+ <div class="g"><h2 id="hi"></h2><div style="overflow-x:auto"><table id="tc"></table></div></div>
+ <div class="g"><h2 id="ho"></h2><div style="overflow-x:auto"><table id="to"></table></div></div>
+</div>
+<div class="g" style="margin-top:12px"><h2>🏘️ Costo mensual repartido por lugar</h2><div style="overflow-x:auto"><table id="tl"></table></div><p id="cn" style="color:var(--mut);font-size:12px;margin:8px 0 0"></p></div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},T=THREE;
+var fmt=function(x){return Math.round(x).toLocaleString("es-ES")};
+var d1=function(x){return x.toLocaleString("es-ES",{maximumFractionDigits:1})};
+var fv=function(L){return L>=1000?d1(L/1000)+" m³":fmt(L)+" L"};
+var PL=[{n:"Casa",e:"🏠",p:5,l:20},{n:"Escuela",e:"🏫",p:400,l:5},{n:"Universidad",e:"🎓",p:5000,l:5},{n:"Industria",e:"🏭",p:600,l:130},{n:"Municipio",e:"🏙️",p:25000,l:60}];
+var DUR=[5,1,3,1,10,11,4,4,10],NAM=["Primera filtración por capas","Dosificación de sulfato férrico","Agitación (3 min)","Reposo (1 min)","Agitación (10 min)","Sedimentación (11 min)","Papel filtro · 1ª pasada","Papel filtro · 2ª pasada","Purga de lodo y recarga"],TOT=39,CYC=49;
+var LAY=[["Algodón",4,0xf5f5f0],["Papel para filtrar",2,0xe8e0c8],["Arena fina",22,0xd9c08f],["Carbón",18,0x1c1c1c],["Cáscara de huevo",12,0xefe6d2],["Arena gruesa",22,0xb89a6a],["Grava",20,0x7a7a7a]];
+var NTU=[120,60,9,4,2],STG=["Agua cruda","1ª filtración","Coagulación y sedimentación","Papel filtro 1","Papel filtro 2"];
+var K=1.2,SP=8,X0=-34,NT=6,N=4,speed=3,run=false,lab=true,sim=0,now=0,TV=Math.PI*Math.pow(1.75*K,2)*3*K;
+var cv=$("cv"),renderer;
+try{renderer=new T.WebGLRenderer({antialias:true})}catch(e){cv.insertAdjacentHTML("beforeend","<p style='padding:60px 20px'>Tu navegador no admite WebGL, por eso no se puede mostrar el modelo 3D.</p>");return}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));cv.insertBefore(renderer.domElement,cv.firstChild);
+try{renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap}catch(e){}
+var scene=new T.Scene();scene.fog=new T.Fog(0x07131f,260,900);
+var cam=new T.PerspectiveCamera(45,2,.5,1600);
+function sky(){var c=document.createElement("canvas");c.width=1024;c.height=512;var g=c.getContext("2d"),gd=g.createLinearGradient(0,0,0,512);gd.addColorStop(0,"#02060d");gd.addColorStop(.4,"#0c2440");gd.addColorStop(.5,"#3a7ea3");gd.addColorStop(.52,"#0b1a2b");gd.addColorStop(1,"#050b14");g.fillStyle=gd;g.fillRect(0,0,1024,512);for(var i=0;i<280;i++){g.fillStyle="rgba(255,255,255,"+Math.random()*.8+")";g.fillRect(Math.random()*1024,Math.random()*200,1.4,1.4)}var t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.encoding=T.sRGBEncoding;return t}
+var st0=sky();scene.background=st0;
+try{var pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(st0).texture;pm.dispose()}catch(e){}
+scene.add(new T.HemisphereLight(0xbfe8ff,0x12202f,.55));
+var dl=new T.DirectionalLight(0xdbeaff,1.25);dl.position.set(70,150,110);dl.target.position.set(-15,0,0);scene.add(dl,dl.target);
+dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-.0006;var sc=dl.shadow.camera;sc.left=-140;sc.right=120;sc.top=100;sc.bottom=-100;sc.near=10;sc.far=420;
+var M=function(c,o){return new T.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.3},o||{}))};
+var GL=function(c,op){return new T.MeshPhysicalMaterial({color:c,transparent:true,opacity:op,roughness:.05,metalness:0,clearcoat:1,side:T.DoubleSide,depthWrite:false})};
+var P=function(g,m,x,y,z,par){var o=new T.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=!m.transparent;o.receiveShadow=true;(par||scene).add(o);return o};
+var CY=function(a,b,h,s,m,x,y,z,par,open){return P(new T.CylinderGeometry(a,b,h,s||28,1,!!open),m,x,y,z,par)};
+var BX=function(w,h,d,m,x,y,z,par){return P(new T.BoxGeometry(w,h,d),m,x,y,z,par)};
+var steel=M(0x9fb2c4,{metalness:.85,roughness:.28}),conc=M(0x8a97a4,{roughness:.9,metalness:.05}),dark=M(0x2b3a4a,{metalness:.6}),red=M(0xdc2626);
+function wt(){var c=document.createElement("canvas");c.width=c.height=128;var g=c.getContext("2d");g.fillStyle="#999";g.fillRect(0,0,128,128);for(var i=0;i<240;i++){g.fillStyle="rgba("+(i%2?255:0)+","+(i%2?255:0)+","+(i%2?255:0)+",.16)";g.fillRect(Math.random()*128,Math.random()*128,2+Math.random()*26,2)}var t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(5,5);return t}
+var wtex=wt();
+function glowTex(){var c=document.createElement("canvas");c.width=c.height=64;var g=c.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,220,150,1)");r.addColorStop(1,"rgba(255,180,80,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
+var gtx=glowTex();
+function lamp(x,z){CY(.12,.15,6,8,dark,x,3,z);BX(.9,.2,.4,dark,x,6.1,z);P(new T.SphereGeometry(.25,10,10),new T.MeshBasicMaterial({color:0xffe2a8}),x,5.9,z);var s=new THREE.Sprite(new T.SpriteMaterial({map:gtx,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));s.scale.set(5,5,1);s.position.set(x,5.9,z);scene.add(s)}
+/* suelo */
+var gc=document.createElement("canvas");gc.width=gc.height=128;var gx=gc.getContext("2d");gx.fillStyle="#0c1622";gx.fillRect(0,0,128,128);for(var i=0;i<900;i++){gx.fillStyle="rgba(150,170,190,"+Math.random()*.08+")";gx.fillRect(Math.random()*128,Math.random()*128,2,2)}
+var gtex=new T.CanvasTexture(gc);gtex.wrapS=gtex.wrapT=T.RepeatWrapping;gtex.repeat.set(90,70);
+var fl0=P(new T.PlaneGeometry(900,700),M(0xffffff,{map:gtex,roughness:1,metalness:0}),0,-.02,0);fl0.rotation.x=-Math.PI/2;fl0.castShadow=false;
+var gr=new T.GridHelper(900,90,0x22d3ee,0x123047);gr.material.transparent=true;gr.material.opacity=.12;scene.add(gr);
+[[-34,0,60,60],[-8,0,10,60],[22,0,26,30],[-95,0,40,40],[45,0,8,70],[70,0,26,76]].forEach(function(s){BX(s[2],.3,s[3],M(0x5b6b7a,{roughness:.95,metalness:0}),s[0],.15,s[1])});
+for(var i=-4;i<=4;i++){lamp(-60,i*10);lamp(-6,i*10);lamp(52,i*10)}
+/* flujos */
+var FL=[],paddles=[];
+function tube(pts,r,par){var c=new T.CatmullRomCurve3(pts.map(function(p){return new T.Vector3(p[0],p[1],p[2])}),false,"catmullrom",.04);P(new T.TubeGeometry(c,60,r,8,false),GL(0xaec4d6,.4),0,0,0,par);return c}
+function flow(c,col,sz,on,par){var N0=Math.max(6,Math.floor(c.getLength()/3)),g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(N0*3),3));var p=new T.Points(g,new T.PointsMaterial({color:col,size:sz,transparent:true,depthWrite:false}));p.visible=false;(par||scene).add(p);FL.push({c:c,p:p,N:N0,on:on})}
+function rain(par,x,ya,yb,n,col,sz){var g=new T.BufferGeometry(),a=new Float32Array(n*3),s=[];for(var i=0;i<n;i++){a[i*3]=x+(Math.random()-.5)*.25;a[i*3+1]=yb+Math.random()*(ya-yb);a[i*3+2]=(Math.random()-.5)*.25;s.push(2+Math.random()*2)}g.setAttribute("position",new T.BufferAttribute(a,3));var p=new T.Points(g,new T.PointsMaterial({color:col,size:sz*K,transparent:true,depthWrite:false}));p.visible=false;par.add(p);return{p:p,a:a,s:s,ya:ya,yb:yb,n:n}}
+/* LINEAS DE TRATAMIENTO */
+var C1=new T.Color(0x7a6a52),C2=new T.Color(0x8f5a2c),C3=new T.Color(0xcdeaf0),cc=new T.Color(),TR=[];
+function st(t){var a=0,i=0;for(;i<DUR.length;i++){if(t<a+DUR[i])break;a+=DUR[i]}if(i>=DUR.length)return[8,1];return[i,(t-a)/DUR[i]]}
+function Train(idx){
+var z=(idx-2.5)*SP,g=new T.Group();g.position.set(X0,0,z);g.scale.setScalar(K);scene.add(g);var o={idx:idx,ph:0,turb:120},tw=null;
+CY(1.1,1.1,.3,32,steel,-6,.15,0,g);CY(1,1,5.2,32,GL(0xdbeafe,.2),-6,2.75,0,g,true);
+var y0=.3;for(var i=LAY.length-1;i>=0;i--){var h=3.6*LAY[i][1]/100;CY(.95,.95,h,32,M(LAY[i][2],{roughness:.95,metalness:0}),-6,y0+h/2,0,g);y0+=h}
+var cmat=M(0x75664f,{transparent:true,opacity:.8,roughness:.1}),cw=CY(.95,.95,1,32,cmat,-6,4.4,0,g);
+CY(2,2,.3,40,steel,0,.15,0,g);CY(1.8,1.8,3.4,40,GL(0xdbeafe,.18),0,1.9,0,g,true);
+var tmat=M(0x75664f,{transparent:true,opacity:.85,roughness:.08}),tw=CY(1.75,1.75,1,40,tmat,0,.5,0,g);
+var sl=CY(1.7,1.7,1,40,M(0x6b3f1e,{roughness:1,metalness:0}),0,.4,0,g);
+var pad=new T.Group();g.add(pad);CY(.07,.07,3.6,10,steel,0,2.1,0,pad);[.9,1.9].forEach(function(y){BX(1.5,.12,.35,steel,0,y,0,pad)});
+CY(.18,.18,.5,12,steel,0,4.1,0,g);BX(.9,.5,.9,steel,0,4.45,0,g);
+CY(.35,.35,.7,16,M(0xc2410c,{transparent:true,opacity:.9}),0,5.7,0,g);CY(.08,.35,.4,16,M(0xc2410c),0,5.15,0,g);
+var bk=[],paper=M(0xfafafa,{roughness:1,metalness:0,side:T.DoubleSide});
+[6,11].forEach(function(x){var c=P(new T.ConeGeometry(1.25,1.7,32,1,true),paper,x,3.5,0,g);c.rotation.x=Math.PI;var tr=P(new T.TorusGeometry(1.25,.05,8,32),steel,x,4.35,0,g);tr.rotation.x=Math.PI/2;CY(.06,.06,4,8,steel,x+1.6,2,0,g);BX(1.6,.08,.08,steel,x+.8,3.9,0,g);CY(1,1,.2,28,steel,x,.1,0,g);CY(.95,.95,1.9,28,GL(0xdbeafe,.22),x,1.1,0,g,true);var bm=M(0xbfe9f0,{transparent:true,opacity:.85,roughness:.05});bk.push(CY(.9,.9,1,28,bm,x,.3,0,g))});
+var lampM=new T.MeshBasicMaterial({color:0x22c55e});P(new T.SphereGeometry(.3,12,12),lampM,-8.3,.5,0,g);
+var rn={top:rain(g,-6,5.6,4.4,14,0x75664f,.22),dro:rain(g,0,4.9,1.4,8,0xc2410c,.3),f1:rain(g,6,2.5,1.1,8,0xcdeaf0,.2),f2:rain(g,11,2.5,1.1,8,0xcdeaf0,.2)};
+var NF=220,fa=new Float32Array(NF*3),fd=[];for(var i=0;i<NF;i++)fd.push({a:Math.random()*6.28,r:Math.sqrt(Math.random())*1.6,y:Math.random(),w:.5+Math.random()});
+var fg=new T.BufferGeometry();fg.setAttribute("position",new T.BufferAttribute(fa,3));var fm=new T.PointsMaterial({color:0xc2410c,size:.14*K,transparent:true,opacity:0,depthWrite:false});g.add(new T.Points(fg,fm));
+var L1=tube([[-5.1,.6,0],[-3,.6,0],[-1.9,.6,0]],.14,g),L2=tube([[1.8,.7,0],[3.7,.7,0],[3.7,5,0],[6,5,0]],.14,g),L3=tube([[6.9,1.2,0],[8.8,1.2,0],[8.8,5,0],[11,5,0]],.14,g);
+var pp=function(n){return function(){return o.ph===n}};
+flow(L1,0x8b7a60,.4*K,pp(0),g);flow(L2,0xcdeaf0,.4*K,pp(6),g);flow(L3,0xcdeaf0,.4*K,pp(7),g);
+/* ramales de planta (coordenadas del mundo) */
+flow(tube([[-56,1,z],[-56,8.6,z],[-41.2,8.6,z],[-41.2,7.6,z]],.3),0x8b7a60,.7,function(){return o.ph===0||o.ph===8});
+tube([[X0,9,z],[X0,7.5,z]],.18);flow(tube([[-19.8,1,z],[-12,1,z]],.3),0xcdeaf0,.7,pp(7));
+flow(tube([[-32.3,.5,z+1.3],[-30.5,.45,z+1.3]],.2),0x6b3f1e,.5,pp(8));P(new T.SphereGeometry(.3,10,10),red,-31.4,.9,z+1.3);
+o.apply=function(t,act){
+ if(!act){[cw,tw,sl,bk[0],bk[1]].forEach(function(m){m.visible=false});for(var k in rn)rn[k].p.visible=false;fm.opacity=0;lampM.color.set(0xef4444);o.ph=-1;return}
+ lampM.color.set(0x22c55e);[cw,tw,bk[0],bk[1]].forEach(function(m){m.visible=true});
+ var r=st(t),ph=r[0],p=r[1],col=ph===0?1-p*.8:ph<8?.2:.2+.8*p,tl=ph===0?p:ph<6?1:ph===6?1-p:0,sd=ph<5?0:ph===5?p:ph<8?1:1-p,b1=ph===6?p:ph===7?1-p:0,b2=ph===7?p:ph===8?1:0;
+ if(ph===0)cc.copy(C1);else if(ph===1)cc.copy(C1).lerp(C2,p);else if(ph<5)cc.copy(C2);else if(ph===5)cc.copy(C2).lerp(C3,p);else cc.copy(C3);tmat.color.copy(cc);
+ cw.scale.y=Math.max(.01,col);cw.position.y=3.9+.6*col;tw.scale.y=Math.max(.01,3*tl);tw.position.y=.3+1.5*tl;
+ var sh=.05+.5*sd;sl.visible=sd>.001;sl.scale.y=sh;sl.position.y=.3+sh/2;
+ bk[0].visible=b1>.001;bk[0].scale.y=Math.max(.01,1.6*b1);bk[0].position.y=.2+.8*b1;bk[1].visible=b2>.001;bk[1].scale.y=Math.max(.01,1.6*b2);bk[1].position.y=.2+.8*b2;
+ fm.opacity=ph<1?0:ph===1?p*.5:ph===8?(1-p)*.9:.9;
+ pad.rotation.y+=(ph===2?6:ph===4?4:ph===3?(1-p)*2:0)*(run?.016:0);
+ rn.top.p.visible=run&&ph===0;rn.dro.p.visible=run&&ph===1;rn.f1.p.visible=run&&ph===6;rn.f2.p.visible=run&&ph===7;
+ var ht=Math.max(.5,3*tl);for(var i=0;i<NF;i++){var f=fd[i],fy=.45+f.y*(ht-.5),yy=ph<5?fy:ph===5?.45+(fy-.45)*(1-p):.45+.05*f.y;if(ph>=1&&ph<=4&&run)f.a+=f.w*(ph===3?.4:2)*.016;fa[i*3]=Math.cos(f.a)*f.r;fa[i*3+1]=yy+(ph<5&&run?Math.sin(now/500+i)*.05:0);fa[i*3+2]=Math.sin(f.a)*f.r}
+ fg.attributes.position.needsUpdate=true;
+ if(run)for(var k in rn){var q=rn[k];if(!q.p.visible)continue;for(var j=0;j<q.n;j++){q.a[j*3+1]-=q.s[j]*.016;if(q.a[j*3+1]<q.yb)q.a[j*3+1]=q.ya}q.p.geometry.attributes.position.needsUpdate=true}
+ o.ph=ph;o.turb=ph===0?NTU[0]+(NTU[1]-NTU[0])*p:ph<5?NTU[1]:ph===5?NTU[1]+(NTU[2]-NTU[1])*p:ph===6?NTU[2]+(NTU[3]-NTU[2])*p:ph===7?NTU[3]+(NTU[4]-NTU[3])*p:NTU[4];o.p=p};
+TR.push(o)}
+for(var i=0;i<NT;i++)Train(i);
+/* captacion */
+var pond=CY(14,14,.4,48,new T.MeshPhysicalMaterial({color:0x4b6b66,map:wtex,roughness:.05,metalness:.1,clearcoat:1}),-95,.25,0);TO();
+function TO(){var t=P(new T.TorusGeometry(14.3,.6,10,56),conc,-95,.5,0);t.rotation.x=Math.PI/2}
+[-3.5,3.5].forEach(function(dz){CY(1.1,1.1,2.6,20,M(0x2563eb,{metalness:.6}),-76,1.6,dz);CY(.5,.5,3,12,steel,-78.5,1,dz).rotation.z=Math.PI/2});
+flow(tube([[-82,1,0],[-70,1,0],[-56,1,0],[-56,1,20]],.45),0x8b7a60,.9,function(){return run});
+tube([[-56,1,0],[-56,1,-20]],.45);
+[-60,-66].forEach(function(x){var t=P(new T.TorusGeometry(.7,.12,8,20),steel,x,1,0);t.rotation.y=Math.PI/2});
+/* dosificacion */
+CY(3.2,3.2,7,32,GL(0xfb923c,.55),X0,3.5,-34);CY(3.2,3.2,.3,32,steel,X0,.15,-34);CY(.25,.25,1,10,steel,X0,7.5,-34);
+flow(tube([[X0,7.8,-34],[X0,9,-30],[X0,9,20]],.25),0xfb923c,.55,function(){return TR.some(function(o){return o.ph===1})});
+[[X0,9,-12],[X0,9,4]].forEach(function(p){P(new T.SphereGeometry(.45,12,12),red,p[0],p[1]+.7,p[2])});
+/* colector, reservorio y distribucion */
+tube([[-12,1,-20],[-12,1,20]],.4);flow(tube([[-12,1,0],[0,1,0],[10.8,1,0]],.4),0xcdeaf0,.8,function(){return run});
+CY(11.6,11.6,.5,48,steel,22,.25,0);CY(11,11,8,48,GL(0xdbeafe,.16),22,4.2,0,null,true);
+var rmat=new T.MeshPhysicalMaterial({color:0xcdeaf0,map:wtex,roughness:.03,transparent:true,opacity:.88,clearcoat:1}),rw=CY(10.9,10.9,1,48,rmat,22,.5,0);
+for(var i=0;i<3;i++){var t=P(new T.TorusGeometry(11.05,.12,8,48),steel,22,1.6+i*2.6,0);t.rotation.x=Math.PI/2}
+CY(11.3,11.3,.4,48,conc,22,8.4,0).material=M(0x7b8794,{roughness:.8,metalness:.2});
+flow(tube([[33.2,1,0],[45,1,0]],.4),0xcdeaf0,.8,function(){return run});tube([[45,1,-32],[45,1,32]],.4);
+/* edificios abastecidos */
+var BZ=[-32,-16,0,16,32],bg=[];
+function bld(i,par){var wl=M(0xc9d6e2,{roughness:.8}),rf=M(0x334155),wi=M(0x22d3ee,{emissive:0x0891b2,emissiveIntensity:1});
+function ex(pts,d,m,x,y,zz){var s=new T.Shape();pts.forEach(function(p,j){j?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1])});s.closePath();var g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return P(g,m,x,y,zz,par)}
+function wins(n,w,y,zz){for(var k=0;k<n;k++)BX(5,6,.6,wi,-w/2+(k+.5)*w/n,y,zz,par)}
+if(i===0){ex([[-25,0],[25,0],[25,22],[0,36],[-25,22]],30,wl,0,0,0);ex([[-27,21],[0,37.5],[27,21],[25,20],[0,34],[-25,20]],32,rf,0,0,0);wins(3,40,12,15.3)}
+if(i===1){ex([[-40,0],[40,0],[40,18],[0,26],[-40,18]],26,wl,0,0,0);wins(6,70,10,13.3);CY(1,1,16,10,steel,48,8,10,par)}
+if(i===2){ex([[-45,0],[45,0],[45,40],[-45,40]],30,wl,0,0,0);P(new T.SphereGeometry(14,32,16,0,Math.PI*2,0,Math.PI/2),M(0x94a3b8),0,40,0,par);for(var k=-3;k<=3;k++)CY(2,2,40,12,conc,k*12,20,17,par);wins(8,80,26,15.5)}
+if(i===3){ex([[-50,0],[50,0],[50,32],[30,20],[30,32],[10,20],[10,32],[-10,20],[-10,32],[-30,20],[-30,32],[-50,20]],36,M(0x94a3b8),0,0,0);[-35,0,35].forEach(function(x){CY(3,3.5,55,16,M(0x64748b),x,27,-24,par)})}
+if(i===4){for(var k=-2;k<=1;k++)ex([[-10,0],[10,0],[10,11],[0,18],[-10,11]],14,k%2?wl:M(0xe2c9a0,{roughness:.8}),k*24+12,0,0);CY(1.5,1.5,40,10,steel,-62,20,0,par);P(new T.SphereGeometry(10,24,16),M(0x94a3b8),-62,48,0,par)}}
+BZ.forEach(function(zz,i){var g=new T.Group();g.position.set(72,0,zz);g.rotation.y=-Math.PI/2;g.scale.setScalar(.17);scene.add(g);bld(i,g);bg.push(g);flow(tube([[45,1,zz],[60,1,zz],[66,1,zz]],.3),0xcdeaf0,.6,function(){return run})});
+/* manejo de lodos */
+var BATCH=0,SLC=new T.Color(),WET=new T.Color(0x3a2616),DRY=new T.Color(0x9a7b55),beds=[];
+BX(70,.3,24,M(0x5b6b7a,{roughness:.95,metalness:0}),-12,.15,42);
+flow(tube([[-30.5,.45,-20],[-30.5,.45,35.2]],.2),0x6b3f1e,.6,function(){return TR.some(function(o){return o.ph===8})});
+CY(5.4,5.4,.4,40,steel,-30.5,.2,40);CY(5,5,3.2,40,GL(0xdbeafe,.2),-30.5,2,40,null,true);
+var thm=M(0x5a3a1f,{transparent:true,opacity:.92,roughness:.3}),thk=CY(4.9,4.9,2,40,thm,-30.5,1.4,40);
+var rake=new T.Group();rake.position.set(-30.5,3.9,40);scene.add(rake);BX(10.4,.2,.6,steel,0,0,0,rake);CY(.35,.35,3,12,steel,0,-1.4,0,rake);BX(4,.1,.4,steel,2.5,-2.4,0,rake);BX(4,.1,.4,steel,-2.5,-2.4,0,rake);
+flow(tube([[-25.4,.6,40],[-23,.6,40],[-23,2.4,33.5],[10,2.4,33.5]],.3),0x6b3f1e,.6,function(){return BATCH>0});
+[-14,-2,10].forEach(function(xc){var s=new T.Shape();s.moveTo(-5,-7);s.lineTo(5,-7);s.lineTo(5,7);s.lineTo(-5,7);s.closePath();var h=new T.Path();h.moveTo(-4.6,-6.6);h.lineTo(-4.6,6.6);h.lineTo(4.6,6.6);h.lineTo(4.6,-6.6);h.closePath();s.holes.push(h);
+var w=new T.Mesh(new T.ExtrudeGeometry(s,{depth:1.2,bevelEnabled:false}),conc);w.rotation.x=-Math.PI/2;w.position.set(xc,.3,42);w.castShadow=w.receiveShadow=true;scene.add(w);
+var sd=P(new T.PlaneGeometry(9.2,13.2),M(0xd9c08f,{roughness:1,metalness:0}),xc,.55,42);sd.rotation.x=-Math.PI/2;
+var ck=P(new T.BoxGeometry(9,1,13),M(0x3a2616,{roughness:1,metalness:0}),xc,.6,42);ck.visible=false;beds.push(ck);
+flow(tube([[xc,2.4,33.5],[xc,2.1,36.5]],.22),0x6b3f1e,.5,function(){return BATCH>0})});
+function updBeds(){var B=BATCH%36;beds.forEach(function(c,i){var f=Math.max(0,Math.min(1,(B-i*12)/12)),dr=Math.max(0,Math.min(1,(B-(i+1)*12)/12));c.visible=f>.01;c.scale.y=Math.max(.01,f*.7);c.position.y=.55+c.scale.y/2;SLC.copy(WET).lerp(DRY,dr);c.material.color.copy(SLC)})}
+/* camara */
+var cs={t:new T.Vector3(-10,5,0),r:190,th:.3,ph:1.0},goal=null;
+var V=[{t:[-8,4,0],r:200,th:.3},{t:[-80,3,0],r:70,th:.4},{t:[-41,5,0],r:55,th:.45},{t:[-34,5,0],r:52,th:.4},{t:[-24,4,0],r:46,th:.4},{t:[38,4,0],r:105,th:.45},{t:[-14,3,40],r:62,th:.4}];
+var INF=["<b>Vista general.</b> Clic izquierdo: girar · clic derecho: mover arriba, abajo y a los lados · rueda: acercar. De izquierda a derecha: captación, líneas de tratamiento en paralelo, dosificación de sulfato férrico, reservorio y distribución a los cinco lugares.","<b>Captación:</b> las bombas llevan el agua cruda hasta el colector que alimenta cada línea de tratamiento.","<b>1 Capas:</b> de arriba hacia abajo, algodón, papel para filtrar, arena fina, carbón, cáscara de huevo, arena gruesa y grava.","<b>2 Coagulación:</b> 2 gotas de sulfato férrico por cada 10 mL. Agitación de 3 min, reposo de 1 min, agitación de 10 min y sedimentación de 10 a 12 min.","<b>3 Papel filtro:</b> el agua clarificada pasa dos veces por papel filtro y sale al colector de agua tratada.","<b>Reservorio y distribución:</b> el agua tratada se almacena y se reparte a casa, escuela, universidad, industria y municipio.","<b>Manejo de lodos:</b> al terminar cada lote, el lodo del fondo de los tanques de coagulación se purga por una tubería hacia el espesador; luego pasa a los lechos de secado, donde se deshidrata para su disposición final."];
+function go(k){var v=V[k+1];goal={t:new T.Vector3(v.t[0],v.t[1],v.t[2]),r:v.r,th:v.th,ph:1.0};$("info").innerHTML=INF[k+1];document.querySelectorAll(".sb").forEach(function(b){b.classList.toggle("on",+b.dataset.s===k)})}
+function home(){var v=V[0];goal={t:new T.Vector3(v.t[0],v.t[1],v.t[2]),r:v.r,th:v.th,ph:1.0};document.querySelectorAll(".sb").forEach(function(b){b.classList.remove("on")});$("info").innerHTML=INF[0]}
+var dr=false,pan=false,lx=0,ly=0,cd=renderer.domElement;cd.addEventListener("contextmenu",function(e){e.preventDefault()});
+cd.addEventListener("pointerdown",function(e){dr=true;pan=e.button===2||e.button===1;lx=e.clientX;ly=e.clientY;goal=null;cd.style.cursor=pan?"move":"grabbing";try{cd.setPointerCapture(e.pointerId)}catch(x){}});
+cd.addEventListener("pointerup",function(){dr=false;pan=false;cd.style.cursor="grab"});
+cd.addEventListener("pointermove",function(e){if(!dr)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+if(pan){var m=cam.matrixWorld.elements,k=cs.r*2*Math.tan(.3927)/Math.max(1,cv.clientHeight);cs.t.x+=(-m[0]*dx+m[4]*dy)*k;cs.t.y+=(-m[1]*dx+m[5]*dy)*k;cs.t.z+=(-m[2]*dx+m[6]*dy)*k;cs.t.x=Math.max(-300,Math.min(300,cs.t.x));cs.t.y=Math.max(-5,Math.min(150,cs.t.y));cs.t.z=Math.max(-300,Math.min(300,cs.t.z));return}
+cs.th-=dx*.006;cs.ph=Math.max(.2,Math.min(1.48,cs.ph-dy*.006))});
+cd.addEventListener("wheel",function(e){e.preventDefault();goal=null;cs.r=Math.max(10,Math.min(450,cs.r*(1+e.deltaY*.001)))},{passive:false});
+/* etiquetas */
+var dem=function(i){return PL[i].p*PL[i].l};
+var LB=[["Captación","Bombas toman el agua cruda",[-95,6,0],function(){return "Agua cruda: "+NTU[0]+" NTU"}],["1 Capas filtrantes","7 capas retienen sólidos y color",[-41.2,10,-20],function(){return "Línea 1: "+Math.round(TR[0].turb)+" NTU"}],["2 Coagulación","Sulfato férrico forma flóculos",[X0,12,-20],function(){return "500 L por lote"}],["3 Papel filtro","Dos pasadas dejan el agua clara",[-24,8,-20],function(){return "Meta: "+NTU[4]+" NTU"}],["Reservorio","Agua tratada lista para repartir",[22,11,0],function(){return Math.round(rw.scale.y/8*100)+" % de nivel"}]];
+BZ.forEach(function(zz,i){LB.push([PL[i].e+" "+PL[i].n,"Recibe agua tratada",[72,12,zz],function(){return fv(dem(i))+" al día"}])});
+LB.push(["Manejo de lodos","Espesador y lechos de secado",[-20,8,40],function(){return "Lechos llenos: "+Math.round((BATCH%36)/36*100)+" %"}]);
+var lc=$("labels");LB.forEach(function(l,i){var d=document.createElement("div");d.className="lb";d.onclick=function(){if(i<5)go(i);else if(i===10)go(5)};lc.appendChild(d);l.push(d);l.v=new T.Vector3(l[2][0],l[2][1],l[2][2])});
+/* calculos y paneles */
+function calc(){var D=0,Pp=0;PL.forEach(function(x){D+=x.p*x.l;Pp+=x.p});var cap=N*TV*1440/CYC;return{D:D/1000,P:Pp,cap:cap,cov:Math.min(100,cap/(D/1000)*100),need:Math.ceil(D/1000/(TV*1440/CYC)),coag:D/1000*10}}
+function layoutT1(){$("t1").innerHTML="<tr><th>Lugar</th><th>Personas</th><th>L por persona al día</th><th>Demanda al día</th><th>% del total</th><th>Caudal medio</th></tr>"+PL.map(function(x,i){return"<tr><td>"+x.e+" <b>"+x.n+"</b></td><td><input type='number' min='1' data-i='"+i+"' data-k='p' value='"+x.p+"'></td><td><input type='number' min='1' data-i='"+i+"' data-k='l' value='"+x.l+"'></td><td id='d"+i+"'></td><td id='s"+i+"'></td><td id='q"+i+"'></td></tr>"}).join("")+"<tr class='tot'><td>Total</td><td id='pT'></td><td></td><td id='dT'></td><td>100 %</td><td id='qT'></td></tr>"}
+$("t1").addEventListener("input",function(e){var t=e.target;if(!t.dataset.k)return;var v=parseFloat(t.value);if(isFinite(v)&&v>0){PL[+t.dataset.i][t.dataset.k]=v;upd()}});
+function upd(){var c=calc(),Dl=c.D*1000;
+PL.forEach(function(x,i){$("d"+i).textContent=fv(dem(i))+" /día";$("s"+i).textContent=d1(dem(i)/Dl*100)+" %";$("q"+i).textContent=d1(dem(i)/86400)+" L/s"});$("pT").textContent=fmt(c.P);$("dT").textContent=fv(Dl)+" /día";$("qT").textContent=d1(Dl/86400)+" L/s";
+$("kp").innerHTML="<div><span>Demanda total</span><strong>"+fmt(c.D)+" m³/día</strong></div><div><span>Capacidad de la planta</span><strong>"+fmt(c.cap)+" m³/día</strong></div><div><span>Cobertura</span><strong style='color:"+(c.cov>=100?"#10b981":"#f87171")+"'>"+d1(c.cov)+" %</strong></div><div><span>Personas abastecidas</span><strong>"+fmt(c.P*c.cov/100)+"</strong></div><div><span>Sulfato férrico</span><strong>"+fmt(c.coag)+" L/día</strong></div><div><span>Tratada acumulada</span><strong id='acc'>0 m³</strong></div>";
+var r=.95*K,H=3.6*K;
+$("t2").innerHTML=[["Líneas activas / disponibles",N+" / "+NT],["Líneas necesarias para la demanda",c.need],["Volumen por lote (tanque)",d1(TV)+" m³"],["Ciclo por lote",CYC+" min (39 de tratamiento + 10 de purga y recarga)"],["Lotes por línea al día",d1(1440/CYC)],["Capacidad por línea",fmt(TV*1440/CYC)+" m³/día"],["Sulfato férrico por lote",fmt(TV*10)+" L (2 gotas / 10 mL)"],["Columna filtrante (Ø × lecho)",d1(2*r)+" × "+d1(H)+" m"],["Papel filtro","2 pasadas por línea"],["Lodo purgado por lote",d1(Math.PI*Math.pow(1.7*K,2)*.55*K)+" m³"],["Lodo al día (según demanda)",fmt(c.D/TV*Math.PI*Math.pow(1.7*K,2)*.55*K)+" m³"],["Manejo de lodos","Espesador + 3 lechos de secado"],["Reservorio de agua tratada","Ø 22 m · altura 8 m"]].map(function(a){return"<tr><td>"+a[0]+"</td><td><b>"+a[1]+"</b></td></tr>"}).join("");
+$("t3").innerHTML="<tr><th>Capa (arriba → abajo)</th><th>Proporción</th><th>Volumen</th><th>Altura</th></tr>"+LAY.map(function(l){return"<tr><td>"+l[0]+"</td><td>"+l[1]+" %</td><td>"+d1(Math.PI*r*r*H*l[1]/100)+" m³</td><td>"+Math.round(H*l[1])+" cm</td></tr>"}).join("");
+costUpd();draw()}
+/* costos */
+var FX=12.5,CUR="Bs",rate=function(){return CUR==="Bs"?FX:1};
+var MO=function(x){var v=x*rate();return (CUR==="Bs"?"Bs ":"$ ")+(v<10?v.toFixed(2).replace(".",","):fmt(v))},qf=function(q){return q.toLocaleString("es-ES",{maximumFractionDigits:2})};
+var RV=Math.PI*11*11*8,VSL=Math.PI*Math.pow(1.7*K,2)*.55*K,LV=Math.PI*Math.pow(.95*K,2)*3.6*K;
+var CA=[{n:"Captación y estación de bombeo",u:"global",q:function(){return 1},p:85000},{n:"Columnas filtrantes (estructura)",u:"línea",q:function(){return N},p:18000},{n:"Tanques de coagulación con agitador",u:"línea",q:function(){return N},p:32000},{n:"Estaciones de papel filtro (2 pasadas)",u:"línea",q:function(){return N},p:14000},{n:"Dosificación de sulfato férrico",u:"global",q:function(){return 1},p:22000},{n:"Espesador de lodos con rastrillo",u:"global",q:function(){return 1},p:45000},{n:"Lechos de secado de lodos",u:"unidad",q:function(){return 3},p:12000},{n:"Reservorio de agua tratada (Ø 22 × 8 m)",u:"m³",q:function(){return RV},p:120},{n:"Red de distribución a los cinco lugares",u:"ramal",q:function(){return 5},p:28000}],
+MP=[800,2500,45,600,150,40,35],
+CM=LAY.map(function(l,i){return{n:"Medio filtrante: "+l[0],u:"m³",q:function(){return N*LV*l[1]/100},p:MP[i]}}),
+RA=CA.concat(CM),
+CP=[{n:"Tuberías, válvulas y accesorios",p:10},{n:"Obra civil y plataformas",p:8},{n:"Electricidad y automatización",p:7},{n:"Ingeniería y supervisión",p:6},{n:"Imprevistos",p:10}],
+OA=[{n:"Sulfato férrico",u:"L",q:function(c,t){return t*10*30},p:.85},{n:"Energía eléctrica (0,35 kWh/m³)",u:"kWh",q:function(c,t){return t*.35*30},p:.18},{n:"Personal de operación (2 + 1 por línea)",u:"personas",q:function(){return 2+N},p:520},{n:"Papel filtro de reposición",u:"m³ tratado",q:function(c,t){return t*30},p:.012},{n:"Disposición de lodo seco (20 % del purgado)",u:"m³",q:function(c,t){return t/TV*VSL*30*.2},p:12}],
+OP=[{n:"Reposición del medio filtrante (% anual del medio)",p:15,b:"m"},{n:"Mantenimiento de equipos (% anual)",p:3,b:"e"}];
+function crow(px,i,r){return"<tr><td>"+r.n+"</td><td id='"+px+"q"+i+"'></td><td>"+r.u+"</td><td><input type='number' min='0' step='any' style='max-width:110px' data-c='"+px+"' data-i='"+i+"' value='"+(+(r.p*rate()).toFixed(4))+"'></td><td id='"+px+"t"+i+"'></td></tr>"}
+function cprow(px,i,r){return"<tr><td>"+r.n+"</td><td></td><td>%</td><td><input type='number' min='0' step='any' style='max-width:110px' data-c='"+px+"p' data-i='"+i+"' value='"+r.p+"'></td><td id='"+px+"pt"+i+"'></td></tr>"}
+function layoutCost(){var sy=CUR==="Bs"?"Bs":"$",hd="<tr><th>Concepto</th><th>Cantidad</th><th>Unidad</th><th>Precio unitario ("+sy+")</th><th>Costo ("+sy+")</th></tr>";
+$("hi").textContent="💰 Inversión: construcción y equipos ("+(CUR==="Bs"?"Bolivianos":"USD")+")";$("ho").textContent="🧾 Costos de operación mensuales ("+(CUR==="Bs"?"Bolivianos":"USD")+")";
+$("cn").textContent=(CUR==="Bs"?"Valores en bolivianos al tipo de cambio de Bs "+String(FX).replace(".",",")+" por $ 1. ":"Valores en dólares estadounidenses. ")+"Los precios unitarios son estimaciones y se pueden editar; todo se recalcula con las líneas activas, la demanda y el tipo de cambio.";
+$("tc").innerHTML=hd+RA.map(function(r,i){return crow("x",i,r)}).join("")+"<tr class='tot'><td>Subtotal obras y equipos</td><td></td><td></td><td></td><td id='xS'></td></tr>"+CP.map(function(r,i){return cprow("x",i,r)}).join("")+"<tr class='tot'><td>INVERSIÓN TOTAL</td><td></td><td></td><td></td><td id='xT'></td></tr>";
+$("to").innerHTML=hd.replace("Cantidad","Cantidad al mes")+OA.map(function(r,i){return crow("o",i,r)}).join("")+OP.map(function(r,i){return cprow("o",i,r)}).join("")+"<tr class='tot'><td>COSTO MENSUAL DE OPERACIÓN</td><td></td><td></td><td></td><td id='oT'></td></tr>"}
+$("costs").addEventListener("input",function(e){var t=e.target,k=t.dataset.c;if(!k)return;var v=parseFloat(t.value);if(!isFinite(v)||v<0)return;var i=+t.dataset.i;if(k==="x")RA[i].p=v/rate();else if(k==="xp")CP[i].p=v;else if(k==="o")OA[i].p=v/rate();else if(k==="op")OP[i].p=v;costUpd()});
+$("fx").addEventListener("input",function(){var v=parseFloat(this.value);if(!isFinite(v)||v<=0)return;FX=v;layoutCost();costUpd()});
+$("gcur").addEventListener("click",function(e){var b=e.target.closest("button[data-v]");if(!b)return;this.querySelectorAll("button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");CUR=b.dataset.v;layoutCost();costUpd()});
+function costUpd(){var c=calc(),tr=Math.min(c.D,c.cap),sd=0,sm=0,ex=0,om=0;
+RA.forEach(function(r,i){var q=r.q(),t=q*r.p;sd+=t;if(i>=CA.length)sm+=t;$("xq"+i).textContent=qf(q);$("xt"+i).textContent=MO(t)});$("xS").textContent=MO(sd);
+CP.forEach(function(r,i){var t=sd*r.p/100;ex+=t;$("xpt"+i).textContent=MO(t)});$("xT").textContent=MO(sd+ex);
+OA.forEach(function(r,i){var q=r.q(c,tr),t=q*r.p;om+=t;$("oq"+i).textContent=qf(q);$("ot"+i).textContent=MO(t)});
+OP.forEach(function(r,i){var t=(r.b==="m"?sm:sd-sm)*r.p/100/12;om+=t;$("opt"+i).textContent=MO(t)});$("oT").textContent=MO(om);
+var pers=c.P*c.cov/100,m3=tr*30;
+$("ck").innerHTML="<div><span>Inversión total</span><strong>"+MO(sd+ex)+"</strong></div><div><span>Operación al mes</span><strong>"+MO(om)+"</strong></div><div><span>Operación al año</span><strong>"+MO(om*12)+"</strong></div><div><span>Costo por m³ tratado</span><strong>"+MO(om/Math.max(1,m3))+"</strong></div><div><span>Costo por persona al mes</span><strong>"+MO(om/Math.max(1,pers))+"</strong></div>";
+$("tl").innerHTML="<tr><th>Lugar</th><th>Demanda al día</th><th>% del total</th><th>Costo mensual</th><th>Costo por persona al mes</th></tr>"+PL.map(function(x,i){var sh=dem(i)/(c.D*1000);return"<tr><td>"+x.e+" <b>"+x.n+"</b></td><td>"+fv(dem(i))+"</td><td>"+d1(sh*100)+" %</td><td>"+MO(om*sh)+"</td><td>"+MO(om*sh/x.p)+"</td></tr>"}).join("")}
+/* graficos */
+function setup(id,h){var c=$(id),w=c.clientWidth,d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;var g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w]}
+function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function draw(){var s=setup("c1",290),g=s[0],w=s[1],h=290,L=40,B=h-56,Tp=22,gw=(w-L-6)/5,mx=130,o=TR[0],ph=o.ph<0?0:o.ph,reach=sim<=0?0:ph<5?1:ph===5?2:ph===6?3:4;if(ph>=7)reach=4;if(ph===8||(sim>TOT&&ph<1))reach=4;
+g.font="11px system-ui";g.strokeStyle="rgba(139,163,192,.18)";g.fillStyle="#8ba3c0";g.textAlign="left";for(var i=0;i<=4;i++){var y=B-(B-Tp)*i/4;g.beginPath();g.moveTo(L,y);g.lineTo(w,y);g.stroke();g.fillText(Math.round(mx*i/4),4,y+3)}
+NTU.forEach(function(v,i){var x=L+i*gw+gw*.15,bw=gw*.7,hh=Math.max(3,(B-Tp)*v/mx),gd=g.createLinearGradient(0,B-hh,0,B);if(i===0){gd.addColorStop(0,"#fdba74");gd.addColorStop(1,"#c2410c")}else{gd.addColorStop(0,"#67e8f9");gd.addColorStop(1,"#0e7490")}g.globalAlpha=i<=reach?1:.25;g.shadowColor=i===0?"#fb923c":"#22d3ee";g.shadowBlur=i<=reach?12:0;g.fillStyle=gd;rr(g,x,B-hh,bw,hh,5);g.fill();g.shadowBlur=0;g.globalAlpha=1;g.fillStyle="#e6f1ff";g.textAlign="center";g.fillText(v,x+bw/2,B-hh-5);g.fillStyle="#8ba3c0";var t=STG[i].split(" ");g.fillText(t.slice(0,2).join(" "),x+bw/2,B+15);g.fillText(t.slice(2).join(" "),x+bw/2,B+28)});
+var tb=o.turb,ly=B-(B-Tp)*tb/mx;g.strokeStyle="#10b981";g.setLineDash([5,4]);g.beginPath();g.moveTo(L,ly);g.lineTo(w,ly);g.stroke();g.setLineDash([]);g.fillStyle="#10b981";g.textAlign="right";g.fillText("Línea 1 ahora: "+Math.round(tb)+" NTU",w-4,ly-5);
+var s2=setup("c2",290),q=s2[0],W=s2[1],c=calc(),mxd=Math.max.apply(null,PL.map(function(x,i){return dem(i)}));q.font="12px system-ui";
+PL.forEach(function(x,i){var y=18+i*34,bw=(W-170)*dem(i)/mxd,gd=q.createLinearGradient(110,0,110+bw,0);gd.addColorStop(0,"#0891b2");gd.addColorStop(1,"#10b981");q.fillStyle="#e6f1ff";q.textAlign="left";q.fillText(x.e+" "+x.n,4,y+14);q.shadowColor="#22d3ee";q.shadowBlur=8;q.fillStyle=gd;rr(q,110,y,Math.max(4,bw),20,6);q.fill();q.shadowBlur=0;q.fillStyle="#8ba3c0";q.fillText(d1(dem(i)/c.D/10)+" %",116+Math.max(4,bw),y+14)});
+var by=215,gp=Math.min(1,c.cap/c.D);q.fillStyle="#8ba3c0";q.fillText("Cobertura de la planta ("+N+" líneas): "+d1(c.cov)+" %",4,by-6);q.fillStyle="rgba(255,255,255,.1)";rr(q,4,by,W-8,22,11);q.fill();var gd2=q.createLinearGradient(0,0,W,0);gd2.addColorStop(0,c.cov>=100?"#10b981":"#f87171");gd2.addColorStop(1,c.cov>=100?"#22d3ee":"#fb923c");q.fillStyle=gd2;rr(q,4,by,Math.max(8,(W-8)*gp),22,11);q.fill();q.fillStyle="#8ba3c0";q.fillText("Capacidad "+fmt(c.cap)+" m³/día frente a demanda de "+fmt(c.D)+" m³/día",4,by+44)}
+function resize(){var w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}
+window.addEventListener("resize",resize);
+/* controles */
+function status(){var o=TR[0],ph=o.ph;$("ph").textContent=sim<=0?"Planta lista para operar":"Línea 1 · "+(ph+1)+"/9 · "+NAM[Math.max(0,ph)]+" · "+Math.floor(sim)+" min de operación";$("pf").style.width=(sim<=0?0:Math.min(100,((sim%CYC)/CYC*100)))+"%";var a=0;for(var i=0;i<N;i++){var t=sim-i*CYC/N;if(t>=TOT)a+=Math.floor((t-TOT)/CYC)+1}BATCH=a;var e=$("acc");if(e)e.textContent=fmt(a*TV)+" m³"}
+function reset(){run=false;sim=0;$("run").textContent="▶ Operar Planta";TR.forEach(function(o,i){o.apply(0,i<N)});status();draw()}
+$("run").addEventListener("click",function(){run=!run;this.textContent=run?"⏸ Pausar Planta":"▶ Operar Planta"});
+$("rs").addEventListener("click",reset);$("rv").addEventListener("click",home);
+document.querySelectorAll(".sb").forEach(function(b){b.addEventListener("click",function(){go(+b.dataset.s)})});
+$("gv").addEventListener("click",function(e){var b=e.target.closest("button[data-v]");if(!b)return;this.querySelectorAll("button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");speed=+b.dataset.v});
+$("n").addEventListener("input",function(){N=+this.value;$("nl").textContent=N;upd()});
+$("bl").addEventListener("click",function(){lab=!lab;this.classList.toggle("on",lab);lc.style.display=lab?"block":"none"});
+/* bucle */
+var clk=new T.Clock(),acc=0,tv=new T.Vector3();
+function loop(){requestAnimationFrame(loop);var dt=Math.min(clk.getDelta(),.05);now=performance.now();
+if(run)sim+=dt*speed;
+TR.forEach(function(o,i){var t=sim-i*CYC/N;o.apply(t<0?0:t%CYC,i<N)});
+rw.scale.y=Math.max(.01,run?5.5+2*Math.sin(sim*.05):5);rw.position.y=.5+rw.scale.y/2;wtex.offset.x-=run?dt*.05:0;rake.rotation.y+=run?dt*.4:0;updBeds();
+FL.forEach(function(f){var v=run&&f.on();f.p.visible=v;if(!v)return;var a=f.p.geometry.attributes.position.array;for(var i=0;i<f.N;i++){var u=(i/f.N+now/3000)%1,pt=f.c.getPointAt(u);a[i*3]=pt.x;a[i*3+1]=pt.y;a[i*3+2]=pt.z}f.p.geometry.attributes.position.needsUpdate=true});
+if(goal){var kk=.07;cs.t.lerp(goal.t,kk);cs.r+=(goal.r-cs.r)*kk;cs.th+=(goal.th-cs.th)*kk;cs.ph+=(goal.ph-cs.ph)*kk;if(cs.t.distanceTo(goal.t)<.05&&Math.abs(cs.r-goal.r)<.1)goal=null}
+cam.position.set(cs.t.x+cs.r*Math.sin(cs.ph)*Math.sin(cs.th),cs.t.y+cs.r*Math.cos(cs.ph),cs.t.z+cs.r*Math.sin(cs.ph)*Math.cos(cs.th));cam.lookAt(cs.t);
+acc+=dt;if(acc>.2){acc=0;status();draw()}
+if(lab){var w=cv.clientWidth,h=cv.clientHeight;LB.forEach(function(l){tv.copy(l.v).project(cam);var d=l[4];if(tv.z>1){d.style.display="none";return}d.style.display="block";d.innerHTML="<b>"+l[0]+"</b>"+l[1]+"<br><i>"+l[3]()+"</i>";d.style.left=((tv.x*.5+.5)*w)+"px";d.style.top=((-tv.y*.5+.5)*h)+"px"})}
+renderer.render(scene,cam)}
+layoutT1();layoutCost();resize();upd();reset();home();cs.t.copy(goal.t);cs.r=goal.r;cs.th=goal.th;cs.ph=goal.ph;goal=null;loop();
+})();
+</script>
+</body>
+</html>
